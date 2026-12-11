@@ -1,0 +1,31 @@
+name: Build video
+on:
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "true = quick small test, false = full 1080x1920 video"
+        default: "false"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core unzip
+          pip install numpy opencv-python-headless pillow requests
+      - name: Unpack
+        run: |
+          unzip -o map_video_project.zip
+          unzip -o No_Airport_SFX_Pack.zip
+      - name: Render
+        run: |
+          FLAG=""
+          if [ "${{ github.event.inputs.preview }}" = "true" ]; then FLAG="--preview"; fi
+          python render.py --voice "$(ls *.wav | head -1)" --captions No_Airport_Countries_Captions_TXT.txt --sfx no-airport-sfx-pack/sounds --out no_airport_9x16.mp4 $FLAG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: no-airport-video
+          path: no_airport_9x16.mp4
